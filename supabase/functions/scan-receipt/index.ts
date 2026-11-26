@@ -215,9 +215,9 @@ serve(async (req) => {
       );
     }
 
-    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
-    if (!OPENAI_API_KEY) {
-      throw new Error("OPENAI_API_KEY is not configured");
+    const DEEPSEEK_API_KEY = Deno.env.get("DEEPSEEK_API_KEY");
+    if (!DEEPSEEK_API_KEY) {
+      throw new Error("DEEPSEEK_API_KEY is not configured");
     }
 
     if (!companyId) throw new Error('Forbidden');
@@ -303,14 +303,14 @@ serve(async (req) => {
          IMPORTANT: For tax_lines, extract EACH tax separately with its exact amount.
          Respond ONLY with the JSON, no additional text. If you cannot extract information, use null.`;
 
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    const response = await fetch("https://api.deepseek.com/chat/completions", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${OPENAI_API_KEY}`,
+        Authorization: `Bearer ${DEEPSEEK_API_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "gpt-4o",
+        model: "deepseek-flash",
         messages: [
           { role: "system", content: systemPrompt },
           {
@@ -343,7 +343,7 @@ serve(async (req) => {
         );
       }
       const errorText = await response.text();
-      console.error("OpenAI API error:", response.status, errorText);
+      console.error("DeepSeek API error:", response.status, errorText);
       let providerMessage = errorText;
       try {
         const parsedError = JSON.parse(errorText);
@@ -351,7 +351,7 @@ serve(async (req) => {
       } catch {
         // Keep the raw provider response when it is not JSON.
       }
-      throw new Error(`OpenAI API error ${response.status}: ${providerMessage.slice(0, 300)}`);
+      throw new Error(`DeepSeek API error ${response.status}: ${providerMessage.slice(0, 300)}`);
     }
 
     const data = await response.json();
