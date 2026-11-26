@@ -344,7 +344,14 @@ serve(async (req) => {
       }
       const errorText = await response.text();
       console.error("OpenAI API error:", response.status, errorText);
-      throw new Error(`OpenAI API error: ${response.status}`);
+      let providerMessage = errorText;
+      try {
+        const parsedError = JSON.parse(errorText);
+        providerMessage = parsedError?.error?.message || parsedError?.message || errorText;
+      } catch {
+        // Keep the raw provider response when it is not JSON.
+      }
+      throw new Error(`OpenAI API error ${response.status}: ${providerMessage.slice(0, 300)}`);
     }
 
     const data = await response.json();

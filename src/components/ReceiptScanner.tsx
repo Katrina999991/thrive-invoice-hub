@@ -142,11 +142,22 @@ export const ReceiptScanner = ({ onDataExtracted, companyId, userId }: ReceiptSc
       }
     } catch (error) {
       console.error("Error scanning receipt:", error);
+      let errorDetails = error instanceof Error ? error.message : String(error);
+      const context = error && typeof error === "object" ? (error as any).context : null;
+      if (context) {
+        try {
+          const responseBody = typeof context.json === "function" ? await context.json() : null;
+          if (responseBody?.error) errorDetails = String(responseBody.error);
+          else if (context.status) errorDetails = `${errorDetails} (HTTP ${context.status})`;
+        } catch {
+          if (context.status) errorDetails = `${errorDetails} (HTTP ${context.status})`;
+        }
+      }
       toast({
         title: language === "fr" ? "Extraction non disponible" : "Extraction unavailable",
         description: language === "fr" 
-          ? "Nous n'avons pas pu extraire les détails de ce reçu. Vous pouvez quand même entrer les informations manuellement. Essayez de prendre une photo plus claire ou de télécharger une image de meilleure qualité."
-          : "We couldn't automatically extract the details from this receipt. You can still enter the information manually. Try taking a clearer photo or uploading a higher-quality image.",
+          ? `Erreur réelle : ${errorDetails}. Vous pouvez quand même entrer les informations manuellement.`
+          : `Actual error: ${errorDetails}. You can still enter the information manually.`,
       });
     } finally {
       setIsScanning(false);

@@ -74,6 +74,11 @@ const timeEntrySchema = z.object({
 
 type TimeEntryFormData = z.infer<typeof timeEntrySchema>;
 
+function sortServicesForClient<T extends { client_id?: string | null }>(services: T[], clientId?: string) {
+  if (!clientId) return services;
+  return [...services].sort((a, b) => Number(b.client_id === clientId) - Number(a.client_id === clientId));
+}
+
 type TimeRange = {
   id: string;
   start_time: string;
@@ -164,8 +169,7 @@ export default function TimeTracking() {
 
   // Filter services for timer dialog
   const timerFilteredServices = useMemo(() => {
-    if (!timerClientId) return services;
-    return services.filter(s => !s.client_id || s.client_id === timerClientId);
+    return sortServicesForClient(services, timerClientId);
   }, [services, timerClientId]);
 
   // Load active timer from localStorage on mount (user-specific)
@@ -428,7 +432,7 @@ export default function TimeTracking() {
       }
     }
     // Auto-select first service filtered by selected client
-    const clientServices = services.filter(s => !s.client_id || s.client_id === selectedClientId);
+    const clientServices = sortServicesForClient(services, selectedClientId);
     if (clientServices.length > 0) {
       setTimerServiceId(clientServices[0].id);
     } else {
@@ -454,8 +458,7 @@ export default function TimeTracking() {
   // Watch client_id to filter services by selected client
   const watchedClientId = form.watch("client_id");
   const filteredServices = useMemo(() => {
-    if (!watchedClientId) return services;
-    return services.filter(s => !s.client_id || s.client_id === watchedClientId);
+    return sortServicesForClient(services, watchedClientId);
   }, [services, watchedClientId]);
 
   // Calculer les heures à partir de plusieurs plages horaires
@@ -487,16 +490,19 @@ export default function TimeTracking() {
   // Mettre à jour les heures calculées
   useEffect(() => {
     if (useTimeRange) {
+      // The initial range after stopping a timer spans the wall-clock interval,
+      // but its duration must remain the pause-adjusted timer duration.
+      if (timerEntryData?.isFromTimer && preserveStoppedTimerDuration.current) {
+        preserveStoppedTimerDuration.current = false;
+        form.setValue("hours", minutesToHours(timerEntryData.durationBilledMinutes).toFixed(2));
+        return;
+      }
+
       const total = calculateTotalHours();
       form.setValue("hours", total);
       
       // Recalculate billed minutes when time ranges change for a timer entry
       if (timerEntryData?.isFromTimer) {
-        if (preserveStoppedTimerDuration.current) {
-          preserveStoppedTimerDuration.current = false;
-          return;
-        }
-
         const totalMinutesFromRanges = timeRanges.reduce((acc, range) => {
           if (!range.start_time || !range.end_time) return acc;
           const [sh, sm] = range.start_time.split(':').map(Number);
@@ -760,7 +766,7 @@ export default function TimeTracking() {
       form.setValue("company_id", client.company_id);
     }
     // Auto-select first filtered service for this client
-    const clientServices = services.filter(s => !s.client_id || s.client_id === clientId);
+    const clientServices = sortServicesForClient(services, clientId);
     if (clientServices.length > 0) {
       const firstService = clientServices[0];
       form.setValue("service_id", firstService.id, { shouldDirty: true });
@@ -2442,7 +2448,7 @@ export default function TimeTracking() {
               <Label>{language === "fr" ? "Client" : "Client"}</Label>
               <Select value={timerClientId} onValueChange={(value) => {
                 setTimerClientId(value);
-                const clientServices = services.filter(s => !s.client_id || s.client_id === value);
+                const clientServices = sortServicesForClient(services, value);
                 if (clientServices.length > 0) {
                   setTimerServiceId(clientServices[0].id);
                 } else {
