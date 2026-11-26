@@ -7,7 +7,11 @@ const SUPABASE_URL = "https://dkinzkawntfzkabroeib.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRraW56a2F3bnRmemthYnJvZWliIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTIwODEzNTksImV4cCI6MjA2NzY1NzM1OX0.KATTnChUgaAnxvscEecoi8arzSvTKWfsqUZdLSg7EpY";
 
 const isTauriRuntime = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
-const supabaseFetch = isTauriRuntime ? tauriFetch : globalThis.fetch.bind(globalThis);
+// The Tauri HTTP transport is needed for WebView2 on Windows, but it can
+// reject/alter Supabase client headers on Linux WebKit. Linux and macOS can
+// use the regular fetch implementation with Supabase's CORS support.
+const isWindowsTauri = isTauriRuntime && /Windows/i.test(navigator.userAgent);
+const supabaseFetch = isWindowsTauri ? tauriFetch : globalThis.fetch.bind(globalThis);
 
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
