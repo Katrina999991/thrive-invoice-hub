@@ -95,6 +95,8 @@ type ActiveTimer = {
   isPaused?: boolean;
   pausedAt?: string | null;
   totalPausedMs?: number;
+  // Each uninterrupted period worked by the timer.
+  workPeriods?: TimeRange[];
 };
 
 export default function TimeTracking() {
@@ -265,6 +267,11 @@ export default function TimeTracking() {
       isPaused: false,
       pausedAt: null,
       totalPausedMs: 0,
+      workPeriods: [{
+        id: crypto.randomUUID(),
+        start_time: currentTime,
+        end_time: "",
+      }],
     };
     
     localStorage.setItem(timerStorageKey, JSON.stringify(timer));
@@ -345,13 +352,23 @@ export default function TimeTracking() {
       notes: "",
     });
     
-    // Set up time range
+    // Set up the individual worked periods. Older timers are supported by
+    // falling back to their original single start/end range.
+    const workedPeriods = activeTimer.workPeriods?.length
+      ? activeTimer.workPeriods.map(period => ({ ...period }))
+      : [{
+          id: crypto.randomUUID(),
+          start_time: activeTimer.startTime,
+          end_time: endTime,
+        }];
+
+    if (!activeTimer.isPaused && workedPeriods.length > 0) {
+      workedPeriods[workedPeriods.length - 1].end_time = endTime;
+    }
+
+    // Set up time ranges
     setUseTimeRange(true);
-    setTimeRanges([{
-      id: crypto.randomUUID(),
-      start_time: activeTimer.startTime,
-      end_time: endTime
-    }]);
+    setTimeRanges(workedPeriods);
     
     if (activeTimer.serviceId && activeTimer.serviceId !== "custom") {
       setUseCustomDescription(false);
@@ -388,6 +405,16 @@ export default function TimeTracking() {
       ...activeTimer,
       isPaused: true,
       pausedAt: new Date().toISOString(),
+      workPeriods: (activeTimer.workPeriods?.length
+        ? activeTimer.workPeriods
+        : [{
+            id: crypto.randomUUID(),
+            start_time: activeTimer.startTime,
+            end_time: "",
+          }]
+      ).map((period, index, periods) =>
+        index === periods.length - 1 ? { ...period, end_time: format(new Date(), "HH:mm") } : period
+      ),
     };
     
     localStorage.setItem(timerStorageKey, JSON.stringify(updatedTimer));
@@ -406,11 +433,27 @@ export default function TimeTracking() {
     const now = new Date().getTime();
     const pauseDuration = now - pausedAtTime;
     
+    const existingPeriods = activeTimer.workPeriods?.length
+      ? activeTimer.workPeriods
+      : [{
+          id: crypto.randomUUID(),
+          start_time: activeTimer.startTime,
+          end_time: format(new Date(pausedAtTime), "HH:mm"),
+        }];
+
     const updatedTimer: ActiveTimer = {
       ...activeTimer,
       isPaused: false,
       pausedAt: null,
       totalPausedMs: (activeTimer.totalPausedMs || 0) + pauseDuration,
+      workPeriods: [
+        ...existingPeriods,
+        {
+          id: crypto.randomUUID(),
+          start_time: format(new Date(now), "HH:mm"),
+          end_time: "",
+        },
+      ],
     };
     
     localStorage.setItem(timerStorageKey, JSON.stringify(updatedTimer));
@@ -2281,7 +2324,11 @@ export default function TimeTracking() {
               ) : (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <FormLabel>{language === "fr" ? "Plages horaires" : "Time Ranges"}</FormLabel>
+                    <FormLabel>
+                      {timerEntryData?.isFromTimer
+                        ? (language === "fr" ? "Périodes travaillées" : "Worked periods")
+                        : (language === "fr" ? "Plages horaires" : "Time Ranges")}
+                    </FormLabel>
                     <Button
                       type="button"
                       variant="outline"
