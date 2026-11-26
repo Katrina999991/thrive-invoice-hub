@@ -490,9 +490,11 @@ export default function TimeTracking() {
   // Mettre à jour les heures calculées
   useEffect(() => {
     if (useTimeRange) {
-      // The initial range after stopping a timer spans the wall-clock interval,
-      // but its duration must remain the pause-adjusted timer duration.
-      if (timerEntryData?.isFromTimer && preserveStoppedTimerDuration.current) {
+      // A stopped timer can have pauses inside its displayed start/end range.
+      // That single range represents the clock interval, not the worked time,
+      // so never replace the pause-adjusted timer duration with end - start.
+      // The timer duration remains authoritative while this entry is open.
+      if (timerEntryData?.isFromTimer) {
         preserveStoppedTimerDuration.current = false;
         form.setValue("hours", minutesToHours(timerEntryData.durationBilledMinutes).toFixed(2));
         return;
