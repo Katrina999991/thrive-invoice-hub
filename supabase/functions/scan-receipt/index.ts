@@ -222,14 +222,30 @@ serve(async (req) => {
 
     if (!companyId) throw new Error('Forbidden');
 
-    const { data: authorization, error: authorizationError } = await supabase.rpc('authorize_action', {
+    let { data: authorization, error: authorizationError } = await supabase.rpc('authorize_action', {
       _company_id: companyId,
       _user_id: user.id,
       _permission: 'expenses:create',
     });
 
+    // Support both the legacy generic permission and the newer granular
+    // permission used by employee/accountant roles.
+    if (!authorizationError && !(authorization as { allowed?: boolean } | null)?.allowed) {
+      const authorizationReason = (authorization as { reason?: string } | null)?.reason;
+      if (authorizationReason === 'missing_permission') {
+        const fallback = await supabase.rpc('authorize_action', {
+          _company_id: companyId,
+          _user_id: user.id,
+          _permission: 'expenses:create_own',
+        });
+        authorization = fallback.data;
+        authorizationError = fallback.error;
+      }
+    }
+
     if (authorizationError || !(authorization as { allowed?: boolean } | null)?.allowed) {
-      throw new Error('Forbidden');
+      const reason = (authorization as { reason?: string } | null)?.reason || authorizationError?.message || 'not_authorized';
+      throw new Error(`Forbidden: ${reason}`);
     }
 
     // Fetch learned category mappings for the user (not company-specific)
