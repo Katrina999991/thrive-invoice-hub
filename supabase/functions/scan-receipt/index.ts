@@ -347,6 +347,7 @@ serve(async (req) => {
             ]
           }
         ],
+        response_format: { type: "json_object" },
         max_tokens: 2000,
       }),
     });
@@ -371,10 +372,16 @@ serve(async (req) => {
     }
 
     const data = await response.json();
-    const content = data.choices?.[0]?.message?.content;
+    const choice = data.choices?.[0];
+    const rawContent = choice?.message?.content;
+    const content = Array.isArray(rawContent)
+      ? rawContent.map((part: any) => typeof part === "string" ? part : part?.text || "").join("")
+      : rawContent;
 
-    if (!content) {
-      throw new Error("No response from AI");
+    if (!content || typeof content !== "string" || !content.trim()) {
+      const finishReason = choice?.finish_reason || "unknown";
+      const refusal = choice?.message?.refusal || data.refusal || null;
+      throw new Error(`DeepSeek returned no usable content (finish_reason=${finishReason}${refusal ? `, refusal=${String(refusal).slice(0, 240)}` : ""})`);
     }
 
     // Parse the JSON response from AI
