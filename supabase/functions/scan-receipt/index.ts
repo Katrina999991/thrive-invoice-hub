@@ -220,7 +220,7 @@ serve(async (req) => {
       throw new Error("DEEPSEEK_API_KEY is not configured");
     }
 
-    if (!companyId) throw new Error('Forbidden');
+    if (!companyId) throw new Error('Forbidden: missing_company');
 
     let { data: authorization, error: authorizationError } = await supabase.rpc('authorize_action', {
       _company_id: companyId,
