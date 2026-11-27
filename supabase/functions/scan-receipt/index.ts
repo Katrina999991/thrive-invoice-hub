@@ -347,8 +347,9 @@ serve(async (req) => {
             ]
           }
         ],
-        response_format: { type: "json_object" },
-        max_tokens: 2000,
+        // DeepSeek can return an empty JSON-mode message when OCR is uncertain.
+        // We parse and validate the normal text response below instead.
+        max_tokens: 4000,
       }),
     });
 
