@@ -71,7 +71,9 @@ export const ReceiptScanner = ({ onDataExtracted, companyId, userId }: ReceiptSc
       });
 
       if (error) {
-        throw new Error(error.message);
+        // Keep the Supabase FunctionsHttpError intact so the catch block can
+        // read the response body and display the provider's real error.
+        throw error;
       }
 
       if (data?.error) {
