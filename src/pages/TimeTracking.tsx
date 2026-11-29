@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, Clock, FileText, Trash2, Pencil, Filter, X, Play, Square, Pause, Lock, AlertCircle, Check, CheckCircle, ArrowUpDown, ArrowUp, ArrowDown, Archive, ArchiveRestore, RotateCcw } from "lucide-react";
+import { Plus, Clock, FileText, DollarSign, Trash2, Pencil, Filter, X, Play, Square, Pause, Lock, AlertCircle, Check, CheckCircle, ArrowUpDown, ArrowUp, ArrowDown, Archive, ArchiveRestore, RotateCcw } from "lucide-react";
 import { useTimeEntries } from "@/hooks/useTimeEntries";
 import { useClients } from "@/hooks/useClients";
 import { useCompanies } from "@/hooks/useCompanies";
@@ -1136,6 +1136,34 @@ export default function TimeTracking() {
     });
   }, [filteredEntries, dateSortOrder]);
 
+  // Timer entries use their pause-adjusted billed duration. Manual entries use
+  // the hours field, which keeps this summary consistent with each row total.
+  const getBillableHours = (entry: typeof timeEntries[0]) => {
+    const billedMinutes = (entry as any).duration_billed_minutes;
+    return (entry as any).source === "timer" && billedMinutes != null
+      ? minutesToHours(billedMinutes)
+      : Number(entry.hours) || 0;
+  };
+
+  const timeSummary = useMemo(() => {
+    const visibleSelectedEntries = filteredEntries.filter(entry => selectedEntries.includes(entry.id));
+    const entriesToSummarize = visibleSelectedEntries.length > 0
+      ? visibleSelectedEntries
+      : filteredEntries;
+    const totalHours = entriesToSummarize.reduce((sum, entry) => sum + getBillableHours(entry), 0);
+    const totalBillable = entriesToSummarize.reduce(
+      (sum, entry) => sum + getBillableHours(entry) * (Number(entry.hourly_rate) || 0),
+      0
+    );
+
+    return {
+      entries: entriesToSummarize,
+      isSelection: visibleSelectedEntries.length > 0,
+      totalHours,
+      totalBillable,
+    };
+  }, [filteredEntries, selectedEntries]);
+
   // Obtenir les entrées non facturées filtrées
   const unbilledFilteredEntries = filteredEntries.filter(entry => !entry.is_billed);
 
@@ -1559,6 +1587,56 @@ export default function TimeTracking() {
           </div>
         </CardHeader>
         <CardContent>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+            <Card className="bg-muted/30">
+              <CardContent className="p-4">
+                <div className="flex items-center gap-2 text-muted-foreground text-sm">
+                  <Clock className="h-4 w-4" />
+                  {timeSummary.isSelection
+                    ? (language === "fr" ? "Heures sélectionnées" : "Selected hours")
+                    : (language === "fr" ? "Total des heures" : "Total hours")}
+                </div>
+                <div className="mt-1 text-2xl font-semibold">
+                  {timeSummary.totalHours.toFixed(2)}h
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {timeSummary.entries.length} {language === "fr" ? "entrée(s)" : "entry(ies)"}
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="bg-muted/30">
+              <CardContent className="p-4">
+                <div className="flex items-center gap-2 text-muted-foreground text-sm">
+                  <DollarSign className="h-4 w-4" />
+                  {timeSummary.isSelection
+                    ? (language === "fr" ? "Montant sélectionné" : "Selected amount")
+                    : (language === "fr" ? "Montant facturable" : "Billable amount")}
+                </div>
+                <div className="mt-1 text-2xl font-semibold">
+                  ${timeSummary.totalBillable.toFixed(2)}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {language === "fr" ? "selon les taux horaires" : "based on hourly rates"}
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="bg-muted/30">
+              <CardContent className="p-4">
+                <div className="flex items-center gap-2 text-muted-foreground text-sm">
+                  <FileText className="h-4 w-4" />
+                  {language === "fr" ? "Périmètre" : "Scope"}
+                </div>
+                <div className="mt-1 text-lg font-semibold">
+                  {timeSummary.isSelection
+                    ? (language === "fr" ? "Sélection actuelle" : "Current selection")
+                    : (language === "fr" ? "Résultats filtrés" : "Filtered results")}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {language === "fr" ? "mis à jour automatiquement" : "updates automatically"}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
           {loading ? (
             <div className="text-center py-8 text-muted-foreground">
               {language === "fr" ? "Chargement..." : "Loading..."}
