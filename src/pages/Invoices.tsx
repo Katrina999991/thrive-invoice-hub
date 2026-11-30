@@ -14,6 +14,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
+import { ToastAction } from "@/components/ui/toast";
 import { emailTranslations, translateTemplate } from "@/lib/emailTranslations";
 import { useInvoices } from "@/hooks/useInvoices";
 import { useClients } from "@/hooks/useClients";
@@ -32,6 +33,7 @@ import { FinalReminderDialog } from "@/components/FinalReminderDialog";
 import { FormalNoticeEditorDialog } from "@/components/FormalNoticeEditorDialog";
 import { useLateFees, type LateFeeRecord, resolveLateFeeSettings } from "@/hooks/useLateFees";
 import { appendChargebackClause } from "@/lib/chargebackClause";
+import { isTauriRuntime, openSavedPath } from "@/lib/desktopRuntime";
 import type { CompanyLateFeeSettings, ClientLateFeeOverrides, ResolvedLateFeeSettings } from "@/lib/lateFeeService";
 
 type Client = Tables<"clients">;
@@ -897,7 +899,7 @@ const Invoices = () => {
       const termsWithClause = appendChargebackClause(invoice.terms, client as any, language as 'fr' | 'en');
 
       // Generate PDF using unified system
-      await generateDocumentPdf({
+      const savedPath = await generateDocumentPdf({
         documentType: 'invoice',
         document: {
           document_number: invoice.invoice_number,
@@ -949,7 +951,17 @@ const Invoices = () => {
       
       toast({
         title: language === 'fr' ? "Succès" : "Success",
-        description: language === 'fr' ? "PDF de la facture téléchargé avec succès !" : "Invoice PDF downloaded successfully!"
+        description: language === 'fr' ? "PDF de la facture téléchargé avec succès !" : "Invoice PDF downloaded successfully!",
+        action: savedPath && isTauriRuntime() ? (
+          <div className="flex gap-2">
+            <ToastAction altText={language === 'fr' ? "Ouvrir le PDF" : "Open PDF"} onClick={() => void openSavedPath(savedPath)}>
+              {language === 'fr' ? "Ouvrir le PDF" : "Open PDF"}
+            </ToastAction>
+            <ToastAction altText={language === 'fr' ? "Ouvrir le dossier" : "Open folder"} onClick={() => void openSavedPath(savedPath, true)}>
+              {language === 'fr' ? "Dossier" : "Folder"}
+            </ToastAction>
+          </div>
+        ) : undefined
       });
       
     } catch (error) {

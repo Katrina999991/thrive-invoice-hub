@@ -40,6 +40,47 @@ fn save_pdf_to_downloads(
 }
 
 #[tauri::command]
+fn open_saved_path(app: tauri::AppHandle, path: String, folder: bool) -> Result<(), String> {
+  let downloads_dir = app
+    .path()
+    .download_dir()
+    .map_err(|error| format!("could not find downloads directory: {error}"))?;
+  let downloads_dir = std::fs::canonicalize(downloads_dir)
+    .map_err(|error| format!("could not resolve downloads directory: {error}"))?;
+  let requested_path = std::fs::canonicalize(&path)
+    .map_err(|error| format!("could not resolve saved path: {error}"))?;
+  let path_to_open = if folder {
+    requested_path.parent().unwrap_or(&requested_path).to_path_buf()
+  } else {
+    requested_path
+  };
+
+  if !path_to_open.starts_with(&downloads_dir) {
+    return Err("path is outside the downloads directory".into());
+  }
+
+  #[cfg(target_os = "windows")]
+  std::process::Command::new("explorer")
+    .arg(&path_to_open)
+    .spawn()
+    .map_err(|error| error.to_string())?;
+
+  #[cfg(target_os = "macos")]
+  std::process::Command::new("open")
+    .arg(&path_to_open)
+    .spawn()
+    .map_err(|error| error.to_string())?;
+
+  #[cfg(target_os = "linux")]
+  std::process::Command::new("xdg-open")
+    .arg(&path_to_open)
+    .spawn()
+    .map_err(|error| error.to_string())?;
+
+  Ok(())
+}
+
+#[tauri::command]
 fn open_external_url(url: String) -> Result<(), String> {
   if !is_allowed_external_url(&url) {
     return Err("url host is not allowed".into());
@@ -91,7 +132,7 @@ pub fn run() {
         .level(log::LevelFilter::Info)
         .build(),
     )
-    .invoke_handler(tauri::generate_handler![open_external_url, save_pdf_to_downloads])
+    .invoke_handler(tauri::generate_handler![open_external_url, save_pdf_to_downloads, open_saved_path])
     .run(tauri::generate_context!())
     .expect("error while running tauri application");
 }

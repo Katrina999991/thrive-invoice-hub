@@ -49,3 +49,10 @@ export async function openExternalUrl(url: string): Promise<void> {
     window.open(url, "_blank", "noopener,noreferrer");
   }
 }
+
+export async function openSavedPath(path: string, folder = false): Promise<void> {
+  if (!isTauriRuntime()) return;
+
+  const { invoke } = await import("@tauri-apps/api/core");
+  await invoke("open_saved_path", { path, folder });
+}

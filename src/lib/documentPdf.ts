@@ -195,7 +195,7 @@ const getTranslations = (language: 'fr' | 'en', documentType: DocumentType, isCl
 // Logo loading is now handled by logoUtils.ts
 
 // Main PDF generation function
-export async function generateDocumentPdf(options: DocumentPdfOptions): Promise<Blob | void> {
+export async function generateDocumentPdf(options: DocumentPdfOptions): Promise<Blob | string | void> {
   const {
     documentType,
     document,
@@ -790,7 +790,7 @@ export async function generateDocumentPdf(options: DocumentPdfOptions): Promise<
     const { invoke } = await import('@tauri-apps/api/core');
     const pdfBlob = doc.output('blob');
     const pdfBytes = Array.from(new Uint8Array(await pdfBlob.arrayBuffer()));
-    await invoke('save_pdf_to_downloads', { filename, bytes: pdfBytes });
+    return await invoke<string>('save_pdf_to_downloads', { filename, bytes: pdfBytes });
   } else {
     doc.save(filename);
   }
