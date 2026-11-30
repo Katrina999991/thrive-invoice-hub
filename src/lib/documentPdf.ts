@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { loadLogo, calculatePdfLogoDimensions, LOGO_SIZES, type LogoData } from './logoUtils';
+import { isTauriRuntime } from './desktopRuntime';
 
 // ============= UNIFIED PDF DESIGN SYSTEM =============
 // This library generates PDFs for both invoices and quotes
@@ -785,6 +786,11 @@ export async function generateDocumentPdf(options: DocumentPdfOptions): Promise<
   
   if (returnBlob) {
     return doc.output('blob');
+  } else if (isTauriRuntime()) {
+    const { invoke } = await import('@tauri-apps/api/core');
+    const pdfBlob = doc.output('blob');
+    const pdfBytes = Array.from(new Uint8Array(await pdfBlob.arrayBuffer()));
+    await invoke('save_pdf_to_downloads', { filename, bytes: pdfBytes });
   } else {
     doc.save(filename);
   }

@@ -1,3 +1,6 @@
+use std::path::Path;
+use tauri::Manager;
+
 fn is_allowed_external_url(url: &str) -> bool {
   url.starts_with("https://github.com/")
     || url.starts_with("https://www.github.com/")
@@ -5,6 +8,35 @@ fn is_allowed_external_url(url: &str) -> bool {
     || url.starts_with("https://gestionflow.net/")
     || url == "https://www.gestionflow.net"
     || url.starts_with("https://www.gestionflow.net/")
+}
+
+#[tauri::command]
+fn save_pdf_to_downloads(
+  app: tauri::AppHandle,
+  filename: String,
+  bytes: Vec<u8>,
+) -> Result<String, String> {
+  let safe_filename = Path::new(&filename)
+    .file_name()
+    .and_then(|name| name.to_str())
+    .filter(|name| !name.is_empty() && *name != "." && *name != "..")
+    .ok_or_else(|| "invalid PDF filename".to_string())?;
+
+  let downloads_dir = app
+    .path()
+    .download_dir()
+    .map_err(|error| format!("could not find downloads directory: {error}"))?;
+  std::fs::create_dir_all(&downloads_dir)
+    .map_err(|error| format!("could not create downloads directory: {error}"))?;
+
+  let destination = downloads_dir.join(safe_filename);
+  std::fs::write(&destination, bytes)
+    .map_err(|error| format!("could not save PDF: {error}"))?;
+
+  destination
+    .to_str()
+    .map(str::to_owned)
+    .ok_or_else(|| "saved PDF path is invalid".to_string())
 }
 
 #[tauri::command]
@@ -59,7 +91,7 @@ pub fn run() {
         .level(log::LevelFilter::Info)
         .build(),
     )
-    .invoke_handler(tauri::generate_handler![open_external_url])
+    .invoke_handler(tauri::generate_handler![open_external_url, save_pdf_to_downloads])
     .run(tauri::generate_context!())
     .expect("error while running tauri application");
 }
