@@ -12,6 +12,20 @@ export const DESKTOP_DOWNLOAD_FILES = {
 const githubUrl = (file: string) => `${DESKTOP_RELEASE_BASE}/${file}`;
 const siteUrl = (file: string) => `/downloads/${file}`;
 
+export async function handleDesktopDownload(
+  event: MouseEvent,
+  href: string,
+): Promise<void> {
+  if (!href || !("__TAURI_INTERNALS__" in window)) return;
+
+  event.preventDefault();
+  const absoluteUrl = href.startsWith("http")
+    ? href
+    : `https://gestionflow.net${href}`;
+  const { openExternalUrl } = await import("@/lib/desktopRuntime");
+  await openExternalUrl(absoluteUrl);
+}
+
 export const DESKTOP_DOWNLOADS = {
   windowsSetup: import.meta.env.PROD
     ? siteUrl(DESKTOP_DOWNLOAD_FILES.windowsSetup)

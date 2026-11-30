@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useLanguage } from "@/hooks/useLanguage";
-import { DESKTOP_DOWNLOAD_FILES, DESKTOP_DOWNLOADS } from "@/lib/desktopDownloads";
+import { DESKTOP_DOWNLOAD_FILES, DESKTOP_DOWNLOADS, handleDesktopDownload } from "@/lib/desktopDownloads";
 
 const downloadItems = [
   { key: "windows", icon: Monitor, file: "windowsSetup" as const, label: "Windows", descriptionFr: "Archive ZIP contenant l'installateur Windows", descriptionEn: "ZIP archive containing the Windows installer" },
@@ -52,7 +52,11 @@ export default function DesktopDownloads() {
                   {isFrench ? descriptionFr : descriptionEn}
                 </p>
                 <Button asChild className="w-full gap-2">
-                  <a href={DESKTOP_DOWNLOADS[file]} download={DESKTOP_DOWNLOAD_FILES[file]}>
+                  <a
+                    href={DESKTOP_DOWNLOADS[file]}
+                    download={DESKTOP_DOWNLOAD_FILES[file]}
+                    onClick={(event) => void handleDesktopDownload(event, DESKTOP_DOWNLOADS[file])}
+                  >
                     <Download className="h-4 w-4" />
                     {isFrench ? "Télécharger" : "Download"}
                   </a>

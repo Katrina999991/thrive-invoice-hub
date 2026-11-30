@@ -37,7 +37,7 @@ import invoicesPreviewEn from "@/assets/invoices-preview-en.jpg";
 import timeTrackingPreview from "@/assets/dashboard-preview-time-tracking.jpg";
 import reportsPreview from "@/assets/dashboard-preview-reports.jpg";
 import { useLanguage } from "@/hooks/useLanguage";
-import { DESKTOP_DOWNLOAD_FILES, DESKTOP_DOWNLOADS } from "@/lib/desktopDownloads";
+import { DESKTOP_DOWNLOAD_FILES, DESKTOP_DOWNLOADS, handleDesktopDownload } from "@/lib/desktopDownloads";
 import { useState, useEffect } from "react";
 import { useSEO } from "@/hooks/useSEO";
 import PublicNavigation from "@/components/PublicNavigation";
@@ -1079,16 +1079,17 @@ const Index = () => {
             </div>
             <div className="flex flex-wrap justify-center gap-3 mb-10">
               <Button asChild size="lg" className="gap-2">
-                <a
+                  <a
                   href={DESKTOP_DOWNLOADS.windowsSetup}
                   download={DESKTOP_DOWNLOAD_FILES.windowsSetup}
+                  onClick={(event) => void handleDesktopDownload(event, DESKTOP_DOWNLOADS.windowsSetup)}
                 >
                   <Download className="h-5 w-5" />
                   Windows
                 </a>
               </Button>
               <Button asChild size="lg" variant="outline" className="gap-2">
-                <a href={DESKTOP_DOWNLOADS.macosDmg} download={DESKTOP_DOWNLOAD_FILES.macosDmg}>
+                <a href={DESKTOP_DOWNLOADS.macosDmg} download={DESKTOP_DOWNLOAD_FILES.macosDmg} onClick={(event) => void handleDesktopDownload(event, DESKTOP_DOWNLOADS.macosDmg)}>
                   <Download className="h-5 w-5" />
                   macOS
                 </a>
@@ -1132,7 +1133,7 @@ const Index = () => {
                   ))}
                 </ol>
                 <Button asChild className="mt-4 gap-2">
-                  <a href={DESKTOP_DOWNLOADS.linuxAppImage} download={DESKTOP_DOWNLOAD_FILES.linuxAppImage}>
+                  <a href={DESKTOP_DOWNLOADS.linuxAppImage} download={DESKTOP_DOWNLOAD_FILES.linuxAppImage} onClick={(event) => void handleDesktopDownload(event, DESKTOP_DOWNLOADS.linuxAppImage)}>
                     <Download className="h-4 w-4" />
                     {currentLang === "FR" ? "Télécharger l'AppImage" : "Download AppImage"}
                   </a>
@@ -1142,6 +1143,7 @@ const Index = () => {
                 <a
                   href={DESKTOP_DOWNLOADS.linuxDeb}
                   download={DESKTOP_DOWNLOAD_FILES.linuxDeb}
+                  onClick={(event) => void handleDesktopDownload(event, DESKTOP_DOWNLOADS.linuxDeb)}
                   className="h-full rounded-xl border border-border bg-background p-4 hover:border-primary/50 hover:bg-primary/5 transition-colors"
                 >
                   <div className="flex items-center gap-2 font-semibold text-foreground">
@@ -1157,6 +1159,7 @@ const Index = () => {
                 <a
                   href={DESKTOP_DOWNLOADS.linuxRpm}
                   download={DESKTOP_DOWNLOAD_FILES.linuxRpm}
+                  onClick={(event) => void handleDesktopDownload(event, DESKTOP_DOWNLOADS.linuxRpm)}
                   className="h-full rounded-xl border border-border bg-background p-4 hover:border-primary/50 hover:bg-primary/5 transition-colors"
                 >
                   <div className="flex items-center gap-2 font-semibold text-foreground">
