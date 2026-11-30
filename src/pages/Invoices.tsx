@@ -966,9 +966,12 @@ const Invoices = () => {
       
     } catch (error) {
       console.error('Error generating PDF:', error);
+      const errorDetails = error instanceof Error ? error.message : String(error);
       toast({
         title: language === 'fr' ? "Erreur" : "Error",
-        description: language === 'fr' ? "Impossible de générer le PDF. Veuillez réessayer." : "Failed to generate PDF. Please try again.",
+        description: language === 'fr'
+          ? `Impossible de générer le PDF : ${errorDetails}`
+          : `Failed to generate PDF: ${errorDetails}`,
         variant: "destructive"
       });
     }
