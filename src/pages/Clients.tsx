@@ -55,6 +55,7 @@ const Clients = () => {
     include_payment_link: false,
     send_overdue_email_auto: false,
     simplified_invoice_line: false,
+    time_tracking_invoice_format: "fixed_total" as "fixed_total" | "hours_rate",
     time_rounding_enabled: false,
     time_rounding_increment_minutes: 15,
     time_rounding_method: "nearest",
@@ -166,6 +167,7 @@ const Clients = () => {
         include_payment_link: newClient.include_payment_link,
         send_overdue_email_auto: newClient.send_overdue_email_auto,
         simplified_invoice_line: newClient.simplified_invoice_line,
+        time_tracking_invoice_format: newClient.time_tracking_invoice_format,
         time_rounding_enabled: newClient.time_rounding_enabled,
         time_rounding_increment_minutes: newClient.time_rounding_increment_minutes,
         time_rounding_method: newClient.time_rounding_method,
@@ -196,6 +198,7 @@ const Clients = () => {
         include_payment_link: newClient.include_payment_link,
         send_overdue_email_auto: newClient.send_overdue_email_auto,
         simplified_invoice_line: newClient.simplified_invoice_line,
+        time_tracking_invoice_format: newClient.time_tracking_invoice_format,
         time_rounding_enabled: newClient.time_rounding_enabled,
         time_rounding_increment_minutes: newClient.time_rounding_increment_minutes,
         time_rounding_method: newClient.time_rounding_method,
@@ -231,6 +234,7 @@ const Clients = () => {
       include_payment_link: false,
       send_overdue_email_auto: false,
       simplified_invoice_line: false,
+      time_tracking_invoice_format: "fixed_total",
       time_rounding_enabled: false,
       time_rounding_increment_minutes: 15,
       time_rounding_method: "nearest",
@@ -273,6 +277,7 @@ const Clients = () => {
       include_payment_link: client.include_payment_link || false,
       send_overdue_email_auto: client.send_overdue_email_auto || false,
       simplified_invoice_line: client.simplified_invoice_line || false,
+      time_tracking_invoice_format: client.time_tracking_invoice_format || "fixed_total",
       time_rounding_enabled: client.time_rounding_enabled || false,
       time_rounding_increment_minutes: client.time_rounding_increment_minutes || 15,
       time_rounding_method: client.time_rounding_method || "nearest",
@@ -604,6 +609,39 @@ const Clients = () => {
                       : "Show time tracking total as a single invoice line"}
                   </Label>
                 </div>
+                {newClient.simplified_invoice_line && (
+                  <div className="ml-6 mt-3 space-y-2">
+                    <Label className="text-sm font-medium">
+                      {language === "fr" ? "Format de la ligne" : "Invoice line format"}
+                    </Label>
+                    <div className="space-y-2">
+                      <label className="flex items-start gap-2 text-sm cursor-pointer">
+                        <input
+                          type="radio"
+                          name="time_tracking_invoice_format"
+                          value="fixed_total"
+                          checked={newClient.time_tracking_invoice_format === "fixed_total"}
+                          onChange={() => setNewClient({...newClient, time_tracking_invoice_format: "fixed_total"})}
+                        />
+                        <span>{language === "fr"
+                          ? "Service, quantité 1, prix fixe et total"
+                          : "Service, quantity 1, fixed price and total"}</span>
+                      </label>
+                      <label className="flex items-start gap-2 text-sm cursor-pointer">
+                        <input
+                          type="radio"
+                          name="time_tracking_invoice_format"
+                          value="hours_rate"
+                          checked={newClient.time_tracking_invoice_format === "hours_rate"}
+                          onChange={() => setNewClient({...newClient, time_tracking_invoice_format: "hours_rate"})}
+                        />
+                        <span>{language === "fr"
+                          ? "Service, total d’heures, taux horaire et total"
+                          : "Service, total hours, hourly rate and total"}</span>
+                      </label>
+                    </div>
+                  </div>
+                )}
               </div>
               
               {/* Time Rounding Settings */}

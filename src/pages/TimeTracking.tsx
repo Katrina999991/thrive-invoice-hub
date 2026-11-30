@@ -897,6 +897,7 @@ export default function TimeTracking() {
       
       // Check if client has simplified invoice line option
       const useSimplifiedLine = client.simplified_invoice_line || false;
+      const useHoursAndRateFormat = (client as any).time_tracking_invoice_format === "hours_rate";
       
       let items;
       
@@ -914,8 +915,8 @@ export default function TimeTracking() {
         
         items = [{
           description: description,
-          quantity: 1,
-          unit_price: totalAmount,
+          quantity: useHoursAndRateFormat ? totalHours : 1,
+          unit_price: useHoursAndRateFormat && totalHours > 0 ? totalAmount / totalHours : totalAmount,
           total: totalAmount,
           notes: combinedNotes,
           product_taxes: companyTaxes.length > 0 ? companyTaxes : null,
