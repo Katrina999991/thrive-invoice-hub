@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "native-file-actions"
+description = "Allows saving generated PDFs and opening files in the Downloads directory"
+commands.allow = ["save_pdf_to_downloads", "open_saved_path"]

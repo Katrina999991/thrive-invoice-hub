@@ -8,6 +8,7 @@
   "permissions": [
     "core:default",
     "open-download-url",
+    "native-file-actions",
     {
       "identifier": "http:default",
       "allow": [
